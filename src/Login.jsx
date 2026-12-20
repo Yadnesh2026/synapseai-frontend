@@ -16,18 +16,21 @@ export default function Login({ setUser }) {
     e.preventDefault();
     setSubmitting(true);
     setToast(null);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
 
     try {
       const res = await fetch(apiUrl("/api/login"),{
         method:"POST",
         headers:{ "Content-Type":"application/json" },
         credentials:"include",
+        signal: controller.signal,
         body: JSON.stringify({ email,password })
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
-      if(data.success){
+      if(res.ok && data.success){
         setUser(data.name);
         setToast({
           type: "success",
@@ -47,9 +50,12 @@ export default function Login({ setUser }) {
       setToast({
         type: "error",
         title: "Connection issue",
-        message: "Please try again in a moment."
+        message: err.name === "AbortError"
+          ? "The server took too long to respond. Please try again."
+          : "Could not reach the sign-in server. Please try again in a moment."
       });
     } finally {
+      clearTimeout(timeout);
       setSubmitting(false);
     }
   }
