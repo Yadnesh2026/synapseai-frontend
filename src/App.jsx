@@ -24,11 +24,20 @@ function App() {
   const [open,setOpen] = useState(false);
   
 useEffect(()=>{
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
     fetch(apiUrl("/api/current-user"),{
-    credentials:"include"
+      credentials:"include",
+      signal: controller.signal
     })
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`Session check failed (${res.status})`);
+      return res.json();
+>>>>>>> 120376e (s)
+    })
     .then(data => {
+<<<<<<< HEAD
       if(data.loggedIn){
           setUser(data.name);
       }
@@ -37,8 +46,21 @@ useEffect(()=>{
       console.log(err);
     })
     .finally(() => {
+=======
+      if(data.loggedIn) setUser(data.name);
+    })
+    .catch(error => {
+      if (error.name !== "AbortError") console.error("Could not restore session:", error);
+    })
+    .finally(() => {
+      clearTimeout(timeout);
       setLoading(false);
     });
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   },[])
 
    console.log("USER:", user);
